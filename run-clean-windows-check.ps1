@@ -263,8 +263,18 @@ if (-not $ChecksOnly) {
         $up = Start-Process -FilePath $un.FullName -ArgumentList '/S' -PassThru
         $null = $up.Handle
         $up.WaitForExit()
+        # The NSIS uninstaller copies itself to Temp and returns at once: wait until that copy has finished.
+        $deadline = (Get-Date).AddSeconds(240)
+        Start-Sleep -Seconds 3
+        while ((Get-Date) -lt $deadline -and ((Test-Path -LiteralPath $appExe) -or (Get-Process -Name 'Un_*','Au_*' -ErrorAction SilentlyContinue))) { Start-Sleep -Seconds 2 }
         $sw.Stop()
         Start-Sleep -Seconds 2
+        $leftFiles = if (Test-Path -LiteralPath $installDir) { @(Get-ChildItem -LiteralPath $installDir -Recurse -File -Force -ErrorAction SilentlyContinue).Count } else { 0 }
+        $runNames = @((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -like '*mario*' } | ForEach-Object Name)
+        $protocolLeft = Test-Path 'HKCU:\Software\Classes\marioagent'
+        $desktopLink = Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Mario Agent.lnk')
+        $menuLink = Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) 'Mario Agent.lnk')
+        Record 'uninstall-leftovers' 'PASS' ("info only: installDirFiles=$leftFiles runEntries=$($runNames -join ';') protocolKey=$protocolLeft desktopShortcut=$desktopLink startMenuShortcut=$menuLink")
         $leftExe = Test-Path -LiteralPath $appExe
         $keptData = (-not $hadOld) -or (Test-Path -LiteralPath $markerFile)
         if ($up.ExitCode -eq 0 -and -not $leftExe -and $keptData) {
