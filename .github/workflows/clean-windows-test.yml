@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       old_release_tag:
-        description: "Previous release tag to test upgrading from (empty to skip upgrade test)"
+        description: "Previous release tag to test upgrading from (none = first-time install, no older version)"
         required: false
         default: "v0.4.27"
         type: string
@@ -51,7 +51,7 @@ jobs:
           Get-ChildItem work\new
 
       - name: Download baseline installer for upgrade test
-        if: ${{ inputs.old_release_tag != '' }}
+        if: ${{ inputs.old_release_tag != '' && inputs.old_release_tag != 'none' }}
         env:
           GH_TOKEN: ${{ github.token }}
           OLD_TAG: ${{ inputs.old_release_tag }}
