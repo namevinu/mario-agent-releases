@@ -65,12 +65,12 @@ jobs:
           $setup = (Get-ChildItem work\new -Filter "Mario-Agent-Setup-*.exe" | Select-Object -First 1).FullName
           $yml = (Get-ChildItem work\new -Filter "latest.yml" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
           $oldSetup = if (Test-Path work\old) { (Get-ChildItem work\old -Filter "Mario-Agent-Setup-*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName } else { '' }
-          $argsList = @('-InstallerPath', $setup, '-OutDir', 'clean-windows-results')
-          if ($yml) { $argsList += @('-LatestYmlPath', $yml) }
-          if ($oldSetup) { $argsList += @('-OldInstallerPath', $oldSetup) }
-          if ('${{ inputs.short_cmd_url }}') { $argsList += @('-ShortCmdUrl', '${{ inputs.short_cmd_url }}') }
-          if ('${{ inputs.run_idle }}' -eq 'true') { $argsList += '-RunIdle10Min' }
-          & .\run-clean-windows-check.ps1 @argsList
+          $params = @{ InstallerPath = $setup; OutDir = 'clean-windows-results' }
+          if ($yml) { $params.LatestYmlPath = $yml }
+          if ($oldSetup) { $params.OldInstallerPath = $oldSetup }
+          if ('${{ inputs.short_cmd_url }}') { $params.ShortCmdUrl = '${{ inputs.short_cmd_url }}' }
+          if ('${{ inputs.run_idle }}' -eq 'true') { $params.RunIdle10Min = $true }
+          & .\run-clean-windows-check.ps1 @params
 
       - name: Upload small JSON + text result only (no screenshots)
         if: ${{ always() }}
