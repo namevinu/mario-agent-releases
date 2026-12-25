@@ -1,0 +1,83 @@
+# Clean Windows public-repo test for Mario Agent installer.
+# Put this file + run-clean-windows-check.ps1 in namevinu/mario-agent-releases (public repo = free minutes).
+# Uses NO private code, NO secrets, NO screenshots, and NO private text.
+# Note: windows-latest is Windows Server, so Smart App Control CANNOT be tested here.
+name: Clean Windows installer test
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Draft or published release tag holding Mario-Agent-Setup-*.exe and latest.yml"
+        required: true
+        type: string
+      old_release_tag:
+        description: "Previous release tag to test upgrading from (empty to skip upgrade test)"
+        required: false
+        default: "v0.4.27"
+        type: string
+      short_cmd_url:
+        description: "Short installer URL to dry-run check (empty to skip)"
+        required: false
+        default: ""
+        type: string
+      run_idle:
+        description: "Run 10-minute idle RAM/CPU check"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  clean-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout this public workflow repo only
+        uses: actions/checkout@v4
+
+      - name: Download new installer from release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          New-Item -ItemType Directory -Force work\new | Out-Null
+          gh release download "$env:TAG" --repo "${{ github.repository }}" --pattern "Mario-Agent-Setup-*.exe" --pattern "latest.yml" --dir work\new
+          Get-ChildItem work\new
+
+      - name: Download baseline installer for upgrade test
+        if: ${{ inputs.old_release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD_TAG: ${{ inputs.old_release_tag }}
+        run: |
+          New-Item -ItemType Directory -Force work\old | Out-Null
+          gh release download "$env:OLD_TAG" --repo "${{ github.repository }}" --pattern "Mario-Agent-Setup-*.exe" --dir work\old
+          Get-ChildItem work\old
+
+      - name: Run clean Windows checks
+        run: |
+          $setup = (Get-ChildItem work\new -Filter "Mario-Agent-Setup-*.exe" | Select-Object -First 1).FullName
+          $yml = (Get-ChildItem work\new -Filter "latest.yml" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          $oldSetup = if (Test-Path work\old) { (Get-ChildItem work\old -Filter "Mario-Agent-Setup-*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName } else { '' }
+          $argsList = @('-InstallerPath', $setup, '-OutDir', 'clean-windows-results')
+          if ($yml) { $argsList += @('-LatestYmlPath', $yml) }
+          if ($oldSetup) { $argsList += @('-OldInstallerPath', $oldSetup) }
+          if ('${{ inputs.short_cmd_url }}') { $argsList += @('-ShortCmdUrl', '${{ inputs.short_cmd_url }}') }
+          if ('${{ inputs.run_idle }}' -eq 'true') { $argsList += '-RunIdle10Min' }
+          & .\run-clean-windows-check.ps1 @argsList
+
+      - name: Upload small JSON + text result only (no screenshots)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-windows-results
+          path: |
+            clean-windows-results/clean-windows-result.json
+            clean-windows-results/summary.txt
+          retention-days: 14
