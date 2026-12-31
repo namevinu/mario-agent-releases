@@ -1,0 +1,35 @@
+# The one-line installer on a clean Windows: download, install and open, as a customer types it in the Command Prompt.
+# No secrets, no private code.
+name: Short install command test
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: "Address of the command"
+        default: "marioagent.ai/i"
+        type: string
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run the command in cmd.exe
+        shell: cmd
+        env:
+          MARIO_INSTALL_NONINTERACTIVE: "1"
+        run: powershell "irm ${{ inputs.address }}|iex"
+      - name: Is it installed and open?
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Mario Agent\Mario Agent.exe'
+          if (-not (Test-Path $exe)) { throw 'Mario Agent is not installed' }
+          "installed version: $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Start-Sleep 20
+          $p = @(Get-Process -Name 'Mario Agent' -ErrorAction SilentlyContinue)
+          "running processes: $($p.Count); window: $(($p | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle)"
+          if (-not $p.Count) { throw 'Mario Agent did not stay open' }
+      - name: Run it again (already installed)
+        shell: cmd
+        run: powershell "irm ${{ inputs.address }}|iex"
