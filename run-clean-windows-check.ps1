@@ -163,7 +163,7 @@ if (-not $ChecksOnly) {
         'resources\bootstrap\portable-git-preinstalled\bin\bash.exe',
         'resources\bundled-mcps\whatsapp\commerce.cp313-win_amd64.pyd',
         'resources\v6\app\make_excel.py',
-        'resources\v6\infobot\mcp\business_mcp.py',
+        'resources\v6\infobot\mcp\business_cli.py',
         'resources\v6\autobot\runtime\v6_assets.cp313-win_amd64.pyd',
         'resources\office-agents\_app\office_assets.cp313-win_amd64.pyd',
         'resources\office-agents\_app\shim\win\claude-launcher.bin'
